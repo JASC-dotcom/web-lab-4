@@ -1,0 +1,100 @@
+---
+- name: Configure HTTPS, UFW, and SSL Virtual Hosts on mercurio.olimpo.test
+  hosts: webservers
+  become: true
+
+  tasks:
+    - name: Ensure apache2, openssl, ssl-cert, and ufw are installed
+      ansible.builtin.apt:
+        name:
+          - apache2
+          - openssl
+          - ssl-cert
+          - ufw
+        state: present
+        update_cache: true
+
+    - name: Allow SSH and Apache Full (80/443) through UFW
+      community.general.ufw:
+        rule: allow
+        name: "{{ item }}"
+      loop:
+        - OpenSSH
+        - Apache Full
+
+    - name: Enable UFW firewall
+      community.general.ufw:
+        state: enabled
+
+    - name: Enable Apache SSL module
+      community.general.apache2_module:
+        name: ssl
+        state: present
+      notify: Restart Apache
+
+    - name: Copy OpenSSL configuration file with SAN
+      ansible.builtin.copy:
+        src: ../files/mercurio.olimpo.test/olimpo.cnf
+        dest: /etc/ssl/olimpo.cnf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Generate self-signed SSL certificate for *.olimpo.test
+      ansible.builtin.command:
+        cmd: >
+          openssl req -x509 -nodes -days 365 -newkey rsa:2048
+          -keyout /etc/ssl/private/olimpo.test.key
+          -out /etc/ssl/certs/olimpo.test.crt
+          -config /etc/ssl/olimpo.cnf
+        creates: /etc/ssl/certs/olimpo.test.crt
+
+    - name: Secure private key permissions
+      ansible.builtin.file:
+        path: /etc/ssl/private/olimpo.test.key
+        owner: root
+        group: ssl-cert
+        mode: "0640"
+
+    - name: Secure public certificate permissions
+      ansible.builtin.file:
+        path: /etc/ssl/certs/olimpo.test.crt
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Deploy HTTP and HTTPS VirtualHost configurations
+      ansible.builtin.copy:
+        src: "../files/mercurio.olimpo.test/{{ item }}"
+        dest: "/etc/apache2/sites-available/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - apolo.olimpo.test.conf
+        - apolo.olimpo.test.ssl.conf
+        - atenea.olimpo.test.conf
+        - atenea.olimpo.test.ssl.conf
+      notify: Reload Apache
+
+    - name: Enable HTTP and HTTPS sites
+      ansible.builtin.command:
+        cmd: "a2ensite {{ item }}"
+        creates: "/etc/apache2/sites-enabled/{{ item }}"
+      loop:
+        - apolo.olimpo.test.conf
+        - apolo.olimpo.test.ssl.conf
+        - atenea.olimpo.test.conf
+        - atenea.olimpo.test.ssl.conf
+      notify: Reload Apache
+
+  handlers:
+    - name: Reload Apache
+      ansible.builtin.service:
+        name: apache2
+        state: reloaded
+
+    - name: Restart Apache
+      ansible.builtin.service:
+        name: apache2
+        state: restarted
