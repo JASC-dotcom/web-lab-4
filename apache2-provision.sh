@@ -3,7 +3,7 @@
 #
 
 apt-get update
-apt-get install -y ufw openssl ssl-cert
+apt-get install -y ufw openssl ssl-cert apachetop curl
 ufw allow ssh
 ufw allow 80/tcp
 ufw allow 443/tcp
