@@ -14,6 +14,7 @@ ufw --force enable
 #
 
 a2enmod ssl
+a2enmod status
 
 #
 # Generate self-signed SSL certificate with SAN (*.olimpo.test) if not present
