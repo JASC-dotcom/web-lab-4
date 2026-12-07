@@ -1,4 +1,4 @@
-# Web Lab 4 — Pruebas de monitorización en Apache
+# Web Lab 4 — Pruebas de monitorización en Apache / Autor: José Antonio Santiago Cabrera
 
 Repositorio del laboratorio de monitorización y rendimiento de Apache2 sobre Debian 12 (`mercurio.olimpo.test`) y BIND9 (`ns1.olimpo.test`), partiendo de la infraestructura segura HTTPS desplegada en el laboratorio anterior. Incluye la configuración del módulo `mod_status` (`/server-status`), el análisis de métricas de solicitudes, conexiones activas y consumo de recursos, la inspección de registros (`access.log` y `error.log`), la monitorización en tiempo real con `apachetop`, la automatización mediante `apache2-provision.sh` y las pruebas funcionales con Hurl[cite: 25, 28, 29].
 
